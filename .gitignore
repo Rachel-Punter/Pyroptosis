@@ -1,4 +1,5 @@
-
+.DS_Store
+.dataclean.py.swp
 .datafiles
 datafiles/
 # Byte-compiled / optimized / DLL files
