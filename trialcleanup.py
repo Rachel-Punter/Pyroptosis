@@ -8,6 +8,8 @@ subject_ids = dataset.subject_list
 
 # PUT DATA THROUGH HIGH-PASS FILTER
 
+# TODO split data into three sections before pre-processing
+
 # Access the dataset-specific event mapping dictionary
 # {'left_hand': 1, 'right_hand': 2, 'feet': 3, 'tongue': 4}
 event_id_dict = dataset.event_id
@@ -27,14 +29,15 @@ for subj in subject_ids:
         
         # Concatenate runs and load to RAM
         raw_list = [raw_run for raw_run in runs.values()]
-        raw = mne.concatenate_raws(raw_list)
+        raw = mne.concatenate_raws(raw_list) # concatenate runs for a single subject
         raw.load_data()
         
         # Pre-processing: Filter data (Crucial for ICA stability)
         raw.filter(l_freq=1.0, h_freq=40.0, fir_design='firwin', verbose=False)
+        #TODO check if this is correct
         
         # Pre-processing: Artifact Rejection via ICA
-        ica = mne.preprocessing.ICA(n_components=15, random_state=42, method='picard', verbose=False)
+        ica = mne.preprocessing.ICA(n_components=25, random_state=42, method='picard', verbose=False)
         ica.fit(raw, picks=['eeg', 'eog'], verbose=False)
         eog_indices, _ = ica.find_bads_eog(raw, ch_name='EOG1', threshold=2.5, verbose=False)
         #TODO FIGURE OUT FOR OTHER EOG CHANNELS
@@ -42,7 +45,7 @@ for subj in subject_ids:
         raw_cleaned = ica.apply(raw.copy(), verbose=False)
         
         # Isolate the Cz EEG channel
-        cz_raw = raw_cleaned.pick(['Cz'])
+        cz_raw = raw_cleaned.pick(['Cz']) # Add other channels to scale, C1 and C2
         
         # 2. Extract Events from the MOABB Annotations
         # This converts the metadata markers into an event matrix (sample timestamp, trigger, event_id)
