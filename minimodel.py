@@ -171,26 +171,37 @@ print(y_test)
 # parameters C, T where C = channels and T = epochs
 
 class EEGNet_implementation(nn.Module):
-    def __init__(self, n_class, channeln, epochs, dropout_rate, kern_len, F1, D, F2, norm_rate):
+    def __init__(self, n_class, channeln, epochs, dropout_rate, kern_len, f1, d, f2, norm_rate):
         super.__init__()
         self.n_class = n_class
         self.channeln = channeln
         self.epochs = epochs
         self.dropout_rate = dropout_rate
         self.kern_len = kern_len
-        self.F1 = F1
-        self.D = D
-        self.F2 = F2
+        self.f1 = f1
+        self.d = d
+        self.f2 = f2
         self.norm_rate = norm_rate
 
         #TODO add correct parameters
         #TODO figure out F1
 
-        self.convNN1 = nn.Conv2d(1, self.F1, (1, self.kern_len), padding=(0, self.kern_len //1), bias = False)
-        self.BatchNorm1 = nn.BatchNorm2D(F1)
-        self.Depthwise_conv2D = nn.Conv2d
-        self.BatchNorm2
+        self.convNN1 = nn.Conv2d(1, f1, (1, kern_len), padding=(0, kern_len //1), bias = False)
+        self.BatchNorm1 = nn.BatchNorm2d(f1)
 
+        self.Depthwise_conv2D = nn.Conv2d(f1, d*f1, (2, kern_len), groups=f1)
+        self.BatchNorm2 = nn.BatchNorm2d(d*f1)
+        self.Elu = nn.ELU()
+        self.AveragePool1 = nn.AvgPool2d() # TODO needs a kernel input
+        self.Dropout = nn.Dropout2d(dropout_rate)
+
+        self.SeperableConv = nn.Conv2d(d*f1, d*f1) # TODO needs a kernel input
+        self.BatchNorm3 = nn.BatchNorm2d(f2)
+        self.AveragePool2 = nn.AvgPool2d() # TODO needs a kernel input
+
+        self.Flatten = nn.Flatten()
+        self.Dense = nn.Linear() # TODO needs parameters
+        self.Softmax = nn.Softmax(dim=1)
         # THE STEPS:
         # Input
         # Reshape
@@ -199,7 +210,7 @@ class EEGNet_implementation(nn.Module):
         # Activation
         # AveragePool2D
         # Dropout
-        
+
         # SeperableConv2D
         # BatchNorm
         # Activation
@@ -211,6 +222,7 @@ class EEGNet_implementation(nn.Module):
 
 
     def forward(self):
+        y = self.BatchNorm1()
         # TODO actually fill this in
         y = self.softmax(y)
         
