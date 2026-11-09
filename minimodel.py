@@ -170,8 +170,21 @@ print(y_test)
 
 
 class EEGNet_implementation(nn.Module):
-    def __init__(self):
+    def __init__(self, n_class = 4, channeln = 22):
         super.__init__()
+        self.n_class = n_class
+        self.channeln = channeln
+        #TODO add correct parameters
+        #TODO figure out F1
+
+        self.convolutionalNN1 = nn.Conv2d()
+        self.BatchNorm1 = nn.BatchNorm2D(F1)
+        self.Depthwise_conv2D = nn.Conv2d
+        self.BatchNorm2
+
+
+    def forward(self):
+        y = self.softmax(y)
         
 
 
