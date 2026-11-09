@@ -168,22 +168,50 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random
 print(y_test)
 
 
+# parameters C, T where C = channels and T = epochs
 
 class EEGNet_implementation(nn.Module):
-    def __init__(self, n_class = 4, channeln = 22):
+    def __init__(self, n_class, channeln, epochs, dropout_rate, kern_len, F1, D, F2, norm_rate):
         super.__init__()
         self.n_class = n_class
         self.channeln = channeln
+        self.epochs = epochs
+        self.dropout_rate = dropout_rate
+        self.kern_len = kern_len
+        self.F1 = F1
+        self.D = D
+        self.F2 = F2
+        self.norm_rate = norm_rate
+
         #TODO add correct parameters
         #TODO figure out F1
 
-        self.convolutionalNN1 = nn.Conv2d()
+        self.convNN1 = nn.Conv2d(1, self.F1, (1, self.kern_len), padding=(0, self.kern_len //1), bias = False)
         self.BatchNorm1 = nn.BatchNorm2D(F1)
         self.Depthwise_conv2D = nn.Conv2d
         self.BatchNorm2
 
+        # THE STEPS:
+        # Input
+        # Reshape
+        # Conv2D
+        # BatchNorm
+        # Activation
+        # AveragePool2D
+        # Dropout
+        
+        # SeperableConv2D
+        # BatchNorm
+        # Activation
+        # AveragePool2D
+        # Droupout
+        # Flatten
+
+        # Dense Classifier
+
 
     def forward(self):
+        # TODO actually fill this in
         y = self.softmax(y)
         
 
