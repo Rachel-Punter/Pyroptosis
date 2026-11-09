@@ -8,6 +8,12 @@ import mne
 import warnings
 from mne.preprocessing import ICA
 from pathlib import Path
+from sklearn.model_selection import train_test_split
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, TensorDataset
+
 warnings.filterwarnings("ignore", message="Montage name 'standard_1005' is deprecated", category=FutureWarning)
 
 dataset=BNCI2014_001()
@@ -72,6 +78,9 @@ for session_name, runs in data[1].items():
         #Preserve metadata for every trial
         for label in y_run:
             metadata_rows.append({"subject": 1,"session": session_name,"run": run_name,"label": int(label)})
+
+
+# TODO current data leak? -- perhaps process the training and testing runs separately?
 
 X = np.concatenate(X_list, axis=0)
 y = np.concatenate(y_list, axis=0)
@@ -154,3 +163,38 @@ print("\nRejected epochs per class:")
 print(rejected_metadata.groupby("label").size())
 print("\nFinal numbers for each category")
 print(metadata.groupby("label").size())
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.33, random_state=42)
+print(y_test)
+
+
+
+class EEGNet_implementation(nn.Module):
+    def __init__(self):
+        super.__init__()
+        
+
+
+# Sample code for calulating the scores, TODO later with actual number formatting
+
+# def scores(model, X, y, t=0.5):
+#     model.eval()
+#     with torch.no_grad():
+#         p = torch.sigmoid(model(X))
+#     pred = (p >= t).float()
+#     TP = int(((pred == 1) & (y == 1)).sum())
+#     FN = int(((pred == 0) & (y == 1)).sum())
+#     FP = int(((pred == 1) & (y == 0)).sum())
+#     TN = int(((pred == 0) & (y == 0)).sum())
+#     return {"TP": TP, "FN": FN, "FP": FP, "TN": TN,
+#             "accuracy": (TP + TN) / (TP + FN + FP + TN),
+#             "precision": TP / (TP + FP) if TP + FP > 0 else float("nan"),
+#             "recall": TP / (TP + FN) if TP + FN > 0 else float("nan")}
+
+
+# def show_confusion(s, title=""):
+#     print(title)
+#     print("                      says survived   says died")
+#     print(f"  actually survived     {s['TP']:9d}   {s['FN']:9d}")
+#     print(f"  actually died         {s['FP']:9d}   {s['TN']:9d}")
+#     print(f"  accuracy {s['accuracy']:.3f}   precision {s['precision']:.3f}   recall {s['recall']:.3f}")
