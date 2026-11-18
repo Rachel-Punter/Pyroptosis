@@ -6,7 +6,7 @@ datafiles/
 __pycache__/
 *.py[codz]
 *$py.class
-
+password.py
 # C extensions
 *.so
 
