@@ -9,9 +9,9 @@ This project uses EEGNet to classify four motor imagery tasks (left hand, right 
 MS1 focuses on **within-subject, cross-session classification**, using Subject 1.
 
 ## Project Structure
-- `01_exploration.ipynb` — Data exploration and preprocessing.
-- `02_preprocessing` — [Add your second notebook name].
-- `03_Model.ipynb` — Data splitting, normalization, EEGNet training, hyperparameter experiments and evaluation.
+- `01_exploration.ipynb`: Data exploration.
+- `02_preprocessing`: Preprocessing.
+- `03_Model.ipynb`: Data splitting, normalization, EEGNet training, hyperparameter experiments and evaluation.
 
 ## Dataset
 The preprocessed dataset is hosted in a private Hugging Face repository. Access requires a Hugging Face read token, available at the end of the report.
