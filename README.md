@@ -1,288 +1,227 @@
-# Pyroptosis
-By Youssef Elshamy, Machi Merkle, Rachel Punter
+# EEG Motor Imagery Classification with EEGNet (MS1 & MS2)
 
-# EEG Motor Imagery Classification — MS1 & MS2
+**Team: Pyroptosis**  
+**Contributors:** Youssef Elshamy, Machi Merkle, Rachel Punter
 
 ## Overview
 
-This project uses EEGNet to classify four motor imagery tasks (left hand, right hand, feet, and tongue) using EEG signals from the BNCI2014_001 dataset.
+This project investigates how well EEGNet can classify four imagined movements (**left hand, right hand, both feet, and tongue**) from EEG recordings in the **BNCI2014_001** dataset. The work progresses from evaluation within one participant to the more challenging problem of generalizing to participants excluded from training.
 
-- **MS1:** Within-subject, cross-session classification using Subject 1.
-- **MS2:** Cross-subject classification using all nine subjects, evaluating generalization to previously unseen individuals.
+- **Milestone 1 (MS1):** Within-subject, cross-session classification on Subject 1.
+- **Milestone 2 (MS2):** Cross-subject classification across all nine participants using subject-disjoint training, validation, and test splits.
 
-MS2 also investigates hyperparameter optimization, alternative neural network architectures, frequency filtering, and reproducibility across random seeds.
+The main research question in MS2 is not simply whether EEGNet can classify motor imagery, but **how reliably its learned representations transfer to unseen individuals**.
 
 ## Project Structure
 
-- `01_exploration.ipynb`: Dataset exploration and visualization.
-- `02_preprocessing.ipynb`: EEG preprocessing, ICA artifact removal, epoch extraction, and dataset export.
-- `03_Model.ipynb`: MS1 EEGNet training, hyperparameter experiments, and within-subject evaluation.
-- `04_LOSO.ipynb`: MS2 subject-disjoint splitting, hyperparameter experiments, alternative architectures, cross-subject evaluation, and pipeline verification.
+| File | Purpose |
+|---|---|
+| `01_exploration.ipynb` | Dataset exploration and visualization |
+| `02_preprocessing.ipynb` | EEG preprocessing, artifact removal, and epoch extraction |
+| `03_Model.ipynb` | MS1 training, hyperparameter experiments, and within-subject evaluation |
+| `04_LOSO.ipynb` | MS2 subject-disjoint splits, experiments, alternative architectures, and cross-subject evaluation |
 
-The final MS2 notebook also contains code for reconstructing predictions from saved model checkpoints and aggregating confusion matrices across all 27 runs.
+## Dataset and Preprocessing
 
-## Dataset
-
-The BNCI2014_001 dataset contains recordings from nine participants performing four motor imagery tasks.
+**Dataset:** BNCI2014_001 (BCI Competition IV, Dataset 2a), containing EEG recordings from nine participants, with two recording sessions per participant. The original recordings include **22 EEG channels and three EOG channels**.
 
 The preprocessing pipeline includes:
-- 50 Hz notch filtering.
-- Per-recording ICA artifact removal using EOG correlations.
-- Extraction of four-second motor imagery epochs.
-- Resampling from 250 Hz to 120 Hz.
-- Rejection of epochs exceeding 150 µV in maximum channel peak-to-peak amplitude.
 
-Of the original 5,184 epochs, 38 were rejected, leaving **5,146 epochs** with dimensions `(5146, 22, 480)`.
+1. 50 Hz notch filtering.
+2. ICA-based artifact removal.
+3. Four-second cue-aligned epoch extraction.
+4. Resampling to 120 Hz.
+5. Rejection of epochs with peak-to-peak amplitudes above 150 µV.
 
-The preprocessed files include:
+Of 5,184 original epochs, **38 were rejected**, leaving **5,146 usable epochs**. Each processed example has shape **22 × 480** (EEG channels × time points).
 
-| File | Description |
-|---|---|
-| `bnci_ica_notch50_120hz.npz` | EEG arrays `X` and labels `y` |
-| `bnci_metadata.csv` | Subject, session, run, and class labels |
-| `bnci_rejected_epochs.csv` | Rejected epoch information |
-| `bnci_ica_log.csv` | ICA processing information |
+### Data access
 
-The NPZ and metadata CSV are required for the model notebooks.
+The project's prepared dataset is stored in a **private Hugging Face repository** and is **not publicly downloadable without authorization**. The notebooks also support local files (including a local ZIP). To reproduce the preprocessing independently, obtain the source BNCI2014_001 recordings through their authorized distribution and follow `02_preprocessing.ipynb`.
 
-## Requirements
+For an authorized Hugging Face copy:
 
-Install the dependencies:
+- In **Google Colab**, provide a read-only token through Secrets under `HF_TOKEN`.
+- **Locally**, configure the input dataset path or provide a token when the notebook requests one.
 
-```bash
-pip install numpy pandas matplotlib scipy scikit-learn torch braindecode huggingface_hub moabb mne
+**Never commit access tokens, private dataset credentials, or downloaded private data to Git.** Access to the private prepared dataset is not a prerequisite for understanding the experiments, but it may be necessary to reproduce them *exactly* without regenerating the preprocessed files.
+
+## Run Locally — Start to Finish (No Hugging Face Required)
+
+These instructions use **local data files** and do not require a Hugging Face account or token. The examples below use Windows PowerShell, but the notebook also works on macOS and Linux if you adjust the paths.
+
+### 1. Download the project
+
+Clone the repository (or download it as a ZIP and extract it), then open a terminal in the project directory:
+
+```powershell
+git clone https://github.com/Y-Elshamy18/eeg-motor-imagery-classification.git
+cd eeg-motor-imagery-classification
 ```
 
-A CUDA-enabled NVIDIA GPU is highly recommended for MS2. CPU execution is supported but substantially slower.
+The project includes four notebooks, intended to be read from top to bottom:
 
-For GPU acceleration, install a CUDA-enabled PyTorch build compatible with your operating system and GPU using the official PyTorch installation instructions.
+1. `01_exploration.ipynb` — inspect the dataset.
+2. `02_preprocessing.ipynb` — prepare the EEG data from source recordings.
+3. `03_Model.ipynb` — MS1: within-subject, cross-session EEGNet evaluation.
+4. `04_LOSO.ipynb` — MS2: nine-fold, cross-subject evaluation.
 
-The experiments were performed locally using an NVIDIA GTX 1650.
+**Note:** Notebooks `03_Model.ipynb` and `04_LOSO.ipynb` use prepared data. If you already have the processed files, you can skip re-running preprocessing. If starting with raw recordings, obtain BNCI2014_001 from its authorized source and follow the data input/output paths in `01_exploration.ipynb` and `02_preprocessing.ipynb` before training. Those notebooks' exact local path settings may need adjusting to your machine.
 
-## Running the Project
+### 2. Create a Python environment and install dependencies
 
-### 1. Generate the preprocessed dataset
+Install Python, then create and activate a virtual environment:
 
-For a completely independent reproduction, **run `02_preprocessing.ipynb` first**.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install jupyterlab numpy pandas matplotlib scipy scikit-learn torch braindecode huggingface_hub
+```
 
-This notebook downloads the original BNCI2014_001 dataset through MOABB, performs artifact removal and epoch extraction, and produces the processed EEG arrays and metadata.
+For macOS/Linux, activate with `source .venv/bin/activate` instead. `huggingface_hub` is listed because the MS2 notebook imports it, **even when using local data**; local mode does not contact Hugging Face. A CUDA-capable GPU is recommended for the full training workload, though CPU execution is supported.
 
-Preprocessing is computationally expensive because ICA is fitted separately to the recordings.
+### 3. Prepare the local preprocessed data
 
-Once preprocessing finishes, locate the generated NPZ and CSV files.
+The MS2 notebook (`04_LOSO.ipynb`) requires **both** of these files:
 
-Alternatively, if you already have the processed dataset, you can skip preprocessing and use those files directly.
+```text
+bnci_ica_notch50_120hz.npz
+bnci_metadata.csv
+```
 
-### 2. Configure the dataset source
+The `.npz` file contains EEG samples (`X`) and labels (`y`). The CSV contains metadata including `subject`, `session`, and `label`. The notebook checks for 22 channels, 480 samples per epoch, nine subjects, and consistent labels/metadata.
 
-The model notebooks support loading data from a local directory, a local ZIP archive, or Hugging Face.
+Choose **one** of the following options:
 
-For local execution, open the dataset-loading cell and select:
+**Option A — Already extracted files (recommended):** Arrange your files as follows:
+
+```text
+eeg-motor-imagery-classification/
+├── 01_exploration.ipynb
+├── 02_preprocessing.ipynb
+├── 03_Model.ipynb
+├── 04_LOSO.ipynb
+└── data/
+    └── processed/
+        ├── bnci_ica_notch50_120hz.npz
+        └── bnci_metadata.csv
+```
+
+In the **data-loading cell near the top** of `04_LOSO.ipynb`, set:
 
 ```python
 DATA_SOURCE = "local"
+LOCAL_DATA_DIR = Path("data/processed")
 ```
 
-Then update the dataset directory to the actual location of the processed files on your computer:
+**Option B — Local ZIP archive:** Place a ZIP containing those same two files in the project folder (they may be inside a subfolder in the ZIP), for example:
 
-```python
-LOCAL_DATA_DIR = Path(r"D:\your_project\data\processed")
+```text
+eeg-motor-imagery-classification/
+└── bnci_preprocessed.zip
 ```
 
-**This path is only an example and must be replaced with your own.**
-
-The selected directory must contain `bnci_ica_notch50_120hz.npz` and `bnci_metadata.csv`.
-
-If you have the preprocessed ZIP instead, select:
+In the same data-loading cell, set:
 
 ```python
 DATA_SOURCE = "local_zip"
+LOCAL_ZIP_PATH = Path("bnci_preprocessed.zip")
 ```
 
-and update `LOCAL_ZIP_PATH` accordingly.
+The notebook will extract the archive to `data/processed/`. **Do not run both options at once.** If extraction creates duplicate copies of either required file, clear the old files first: the notebook expects to find exactly one matching `.npz` and one matching `.csv` under the selected folder.
 
-For Hugging Face loading, select:
+**Data availability:** The project's prepared dataset is currently stored privately. These instructions assume you already have the processed files or produce them yourself from authorized source recordings; cloning the repository alone does **not** download the dataset.
 
-```python
-DATA_SOURCE = "huggingface"
+### 4. Launch Jupyter and run the notebooks in order
+
+From the project directory, with your environment activated:
+
+```powershell
+jupyter lab
 ```
 
-The Hugging Face dataset repository is private and requires permission to access it. In Google Colab, store the access token in Secrets under `HF_TOKEN`. In local Jupyter, provide the token when prompted.
+Open each notebook and run its cells **from top to bottom** (Jupyter: **Run → Run All Cells**):
 
-**Never include access tokens directly in notebook cells, reports, or Git commits.**
+1. **`01_exploration.ipynb`** — explore raw EEG data if you are reproducing the project from source recordings.
+2. **`02_preprocessing.ipynb`** — generate the processed EEG arrays and metadata if needed. Confirm that the two filenames above exist before proceeding; adjust any output paths in this notebook as required.
+3. **`03_Model.ipynb`** — run the within-subject MS1 experiment. Verify its own input path points to your local prepared data before starting.
+4. **`04_LOSO.ipynb`** — select `DATA_SOURCE = "local"` or `"local_zip"` as shown above, then run cells sequentially to evaluate MS2 on unseen subjects.
 
-### 3. Run the notebooks
+**If you only want to reproduce MS2**, and you already have both processed files, you can open `04_LOSO.ipynb` directly. Its loader searches recursively for the two filenames, reports the loaded shapes, and checks that the metadata matches the EEG arrays. The final evaluation uses nine folds × three random seeds = **27 training runs**. Optional exploratory experiments in the notebook can be skipped if you only need the final evaluation; otherwise they can substantially increase training time.
 
-After configuring the dataset source:
+### 5. Confirm the results and troubleshoot
 
-1. Run `01_exploration.ipynb` to inspect the original EEG dataset, if desired.
-2. Run `02_preprocessing.ipynb` if the processed dataset is not already available.
-3. Run `03_Model.ipynb` for MS1 within-subject classification.
-4. Run `04_LOSO.ipynb` for MS2 cross-subject classification.
+Expected reported results are **78.05% test accuracy** for MS1 (Subject 1, held-out session) and **56.40% mean test accuracy / 53.87% mean macro-F1** for MS2. Exact rerun results can differ with hardware and dependency versions.
 
-The notebooks are independent and do not share variables across Jupyter sessions.
+- **`FileNotFoundError` in MS2:** Check `DATA_SOURCE`, the local folder/ZIP path, and the two exact expected filenames. The loader also rejects duplicate matching files.
+- **No Hugging Face token:** No token is needed when `DATA_SOURCE` is `"local"` or `"local_zip"`.
+- **Missing Python module:** Install the missing dependency into the same environment used by the Jupyter kernel.
+- **Slow training:** The full MS2 evaluation runs 27 models; a CUDA-capable GPU is helpful.
 
-## Methodology
+Do not commit data files, private dataset credentials, or access tokens to the repository.
 
-### MS1 — Within-Subject Classification
+## Experimental Methodology
 
-EEGNet is trained using the first five runs of Subject 1's first recording session, validated using the sixth run, and tested on all six runs of the separate second session.
+### MS1 — Within-Subject, Cross-Session Classification
+
+EEGNet is trained using five runs from Subject 1's first session, validated using the sixth run of that session, and tested on the **separate second session**. Model selection uses validation data; normalization statistics are computed from training data rather than the test session.
 
 ### MS2 — Cross-Subject Classification
 
-MS2 uses nine subject-disjoint folds, each containing:
+MS2 uses **nine subject-disjoint folds**. In each fold:
 
-- **7 training subjects**
-- **1 validation subject**
-- **1 test subject**
+- **7 subjects** are used for training.
+- **1 different subject** is used for validation.
+- **1 different subject** is held out for testing.
 
-Every subject serves as the test subject exactly once.
+Each participant serves as the test subject exactly once. Training-only normalization statistics are applied to the held-out subjects to avoid leakage. ICA is fitted independently to recordings without class labels; consequently, the evaluation represents **offline** cross-subject classification, not a real-time brain–computer interface.
 
-Normalization statistics are calculated exclusively from training subjects in each fold to avoid leakage.
-
-The final EEGNet evaluation uses three random seeds (42, 123, 456) per fold, resulting in **27 independent training runs**.
-
-This is a repeated 7/1/1 subject-disjoint evaluation, rather than conventional eight-training-subject LOSO.
-
-The final EEGNet configuration uses AdamW, learning rate 0.003, weight decay 0.0005, dropout 0.3, batch size 64, maximum 300 epochs, and early-stopping patience 50.
-
-## Experiments and Design Decisions
-
-### Hyperparameter optimization
-
-Several EEGNet configurations were tested, including changes to learning rate, optimizer, weight decay, dropout, batch size, and training duration.
-
-Batch size 64 was ultimately selected as a practical compromise between runtime and validation performance.
-
-Most exploratory hyperparameter comparisons used one held-out validation subject. This is a limitation because EEG characteristics vary substantially between participants. Future tuning should consider multiple validation subjects.
-
-### Alternative architecture
-
-We also evaluated ShallowFBCSPNet, an EEG-oriented convolutional model with approximately 40,484 parameters.
-
-After tuning several hyperparameters, its best tested configuration achieved approximately 39.55% mean validation accuracy across three seeds on the first fold.
-
-This was worse than EEGNet under the tested conditions, so we retained EEGNet as the final architecture.
-
-### Why we did not use band-pass filtering
-
-We investigated several motor imagery frequency-filtering approaches:
-
-- 8–30 Hz band-pass filtering.
-- 4–40 Hz band-pass filtering.
-- A five-band filter-bank representation.
-
-The 8–30 Hz and 4–40 Hz experiments produced validation accuracies close to 25% on Fold 1, substantially below the unfiltered EEGNet configuration.
-
-Because this was unexpected, we investigated whether the digital filter had been implemented incorrectly.
-
-We verified the Butterworth filter's frequency response, examined power spectral density before and after filtering, and inspected filtered EEG waveforms. The filter attenuated frequencies outside its intended passband while retaining activity within it, indicating no obvious frequency-response implementation error.
-
-However, filtering was applied separately to four-second EEG epochs rather than to continuous recordings. This may introduce boundary artifacts.
-
-We also observed considerable spectral differences between the training subjects and the validation subject. In Fold 1, validation Subject 2 showed approximately 42% lower 8–13 Hz power and 83% higher 13–30 Hz power than the training-subject average.
-
-These differences may contribute to poor cross-subject transfer, but they do not prove why the filtered models performed poorly.
-
-**We therefore retained the original preprocessed EEG data for the final model.** The experiments do not establish that motor imagery band-pass filtering is generally ineffective.
+The final evaluation repeats each fold with **three random seeds (42, 123, 456)**, for **27 training runs**. EEGNet is selected using minimum validation loss with early stopping.
 
 ## Results
 
-| Metric | MS1 | MS2 |
+| Metric | MS1: Subject 1, held-out session | MS2: unseen subjects, nine folds |
 |---|---:|---:|
-| Test accuracy | ~78% | **56.40%** |
-| Test macro-F1 | ~78% | **53.87%** |
-| Majority-class baseline accuracy | ~25% | **24.85%** |
+| **Test accuracy** | **78.05%** | **56.40%** (mean) |
+| **Test macro-F1** | **77.82%** (0.7782) | **53.87%** (mean) |
+| **Majority-class baseline accuracy** | **25.09%** | **24.85%** |
 
-MS2 performance varied considerably between subjects, with a between-subject accuracy standard deviation of approximately 12.40 percentage points.
+**These scores are not directly comparable as measures of model improvement:** MS1 tests a different session from a participant encountered during training, whereas MS2 tests *participants entirely unseen during training*.
 
-The standard deviation of overall mean accuracy across the three seeds was approximately 0.89 percentage points.
+### Cross-subject findings
 
-Subject 3 achieved the highest mean test accuracy at 77.84%, while Subjects 5 and 6 were considerably harder to classify.
+- Accuracy differs substantially by held-out participant: **Subject 3 averaged 77.84%**, whereas **Subjects 5 and 6 averaged 39.24% and 41.18%**, respectively.
+- The standard deviation of accuracy across subjects was **12.40 percentage points**, compared with **0.89 percentage points** across the three overall seed-specific accuracies. This suggests participant differences were a greater source of variation than random initialization in these runs.
+- A confusion matrix for **Fold 1, seed 42** showed pronounced confusion between tongue and feet classes. This is one representative run, not an aggregate confusion matrix.
 
-## Saved Checkpoints and Aggregated Confusion Matrix
+### Optimization experiments
 
-During the original MS2 evaluation, each trained model's best-validation-loss checkpoint was saved to disk.
+We compared EEGNet hyperparameters, batch sizes, alternative frequency filtering and filter-bank approaches, and the larger **ShallowFBCSPNet** architecture. These alternatives did not consistently improve held-out validation performance; EEGNet was retained for the final cross-subject evaluation. Hyperparameter choices were made using **validation**, not test, performance.
 
-The Jupyter session was subsequently closed, clearing the in-memory prediction arrays and other variables.
+## Reproducibility and Validation
 
-Rather than retraining all 27 models, we added a separate analysis cell that **reloads the saved checkpoints** and reconstructs predictions.
+- Fixed nine-fold subject assignments and three predefined MS2 seeds: **42, 123, 456**.
+- Seeds applied to Python, NumPy, PyTorch, and the data loader; deterministic cuDNN behavior enabled where supported.
+- Validation-based checkpoint selection, with training configuration and evaluation outputs saved by the MS2 workflow.
+- Checks for EEG dimensions, label alignment, class balance, and the absence of subject overlap.
+- A one-batch overfitting check reached **100% training accuracy on 16 examples**, supporting the integrity of the model training implementation; this is **not** a generalization result.
 
-This cell:
-
-1. Recreates the nine subject-disjoint folds.
-2. Recalculates each fold's normalization statistics from its training subjects.
-3. Loads the appropriate saved EEGNet checkpoint.
-4. Evaluates that model on its corresponding held-out test subject.
-5. Combines the 27 confusion matrices into an aggregated confusion matrix.
-
-The reconstructed accuracies matched the original results, confirming that the saved checkpoints and preprocessing could be reused consistently.
-
-The aggregated matrix contains 15,438 predictions, corresponding to three predictions for each of the 5,146 retained EEG epochs. These are not 15,438 independent observations.
-
-**The checkpoint-loading cell must be run only after the dataset loading, fold creation, normalization, model construction, and evaluation functions have been defined.**
-
-It does not require the training loop to run again, provided the checkpoints are available.
-
-### Checkpoint location
-
-In the original experiment, checkpoints were saved under:
-
-```text
-loso_results/eegnet_batch32_final/checkpoints/
-```
-
-Despite the directory name, the final checkpoints used **batch size 64**, as recorded in their saved training configurations.
-
-This directory name is retained for compatibility with the original experiment. It does not indicate the actual final batch size.
-
-When running the notebook on another computer, update `CHECKPOINT_DIR` to the location of the saved checkpoints.
-
-If checkpoints are unavailable, the full training loop must be executed before the aggregated confusion matrix can be reconstructed.
-
-## Reproducibility
-
-The experiments use fixed subject assignments and random seeds. A fresh model is initialized for every fold and seed.
-
-Deterministic cuDNN behavior is enabled where supported, and cuDNN benchmarking is disabled.
-
-Pipeline verification includes:
-
-- Dataset shape and label-alignment assertions.
-- Subject-disjoint split integrity checks.
-- One-batch overfitting verification.
-- Repeated-seed reproducibility checks.
-- Training and validation learning curves.
-
-The one-batch overfitting experiment achieved **100% training accuracy** and a final cross-entropy loss of 0.0487, demonstrating that EEGNet can memorize a small training set.
-
-Repeating the one-batch experiment with the same seed produced matching loss and accuracy curves.
-
-### Important execution notes
-
-For a clean run of `04_LOSO.ipynb`:
-
-1. Ensure the required libraries and preprocessed files are available.
-2. Configure `DATA_SOURCE` and local paths or Hugging Face authentication.
-3. Run the imports, dataset loading, fold creation, and function-definition cells.
-4. Run optional hyperparameter and architecture experiments only if you want to reproduce those exploratory results.
-5. Run the final LOSO training loop to regenerate all 27 checkpoints, or skip it if the saved checkpoints are already available.
-6. Run the evaluation and aggregation cells after their required variables have been created.
-
-**Some evaluation cells depend on results stored in memory during training.** If the training loop is skipped, those cells should instead load saved results from CSV files or reconstruct predictions using the checkpoint-loading code.
-
-The notebook therefore has two execution workflows: full retraining from scratch, or evaluation using existing saved checkpoints. Running every cell is intended for full reproduction and will repeat computationally expensive experiments unless optional cells are skipped.
-
-The original full LOSO experiment may take several hours, depending on hardware and early stopping.
-
-The private processed dataset, local directory paths, and previously generated checkpoints are not automatically available on another computer. They must be configured or regenerated before running the relevant cells.
-
-Exact numerical results can vary across hardware, CUDA versions, PyTorch versions, and other software dependencies.
+The MS2 report documents an experimental environment of **Python 3.14.6, PyTorch 2.14.1 (CUDA 12.6), and Braindecode 2.1.0**, using an **NVIDIA GTX 1650**. Record package versions and accelerator details when reproducing the runs; results may vary across environments.
 
 ## Next Steps
 
-Future work could investigate cross-subject EEG alignment, subject-balanced training, and filtering continuous EEG recordings before extracting epochs.
+The main unresolved issue is the variation in generalization performance across participants. Planned investigations include:
 
-Further hyperparameter optimization should use multiple validation subjects rather than relying on one participant.
+- **Cross-subject EEG alignment** to reduce inter-participant signal distribution differences.
+- **Subject-balanced training** to mitigate dominance by particular participants.
+- Analysis of low-performing participants, particularly Subjects 5 and 6, to assess possible effects of signal quality and individual EEG patterns.
+- Continued **subject-disjoint evaluation with multiple random seeds** to distinguish reliable gains from run-to-run variation.
 
-The main challenge remains improving generalization across individuals whose EEG characteristics differ substantially from those represented in the training data.
+These are **future directions**, not completed experiments.
+
+## References
+
+- Lawhern et al. (2018), *EEGNet: A Compact Convolutional Neural Network for EEG-based Brain–Computer Interfaces*.
+- Schirrmeister et al. (2017), *Deep Learning with Convolutional Neural Networks for EEG Decoding and Visualization*.
+- MOABB / BNCI2014_001 (BCI Competition IV, Dataset 2a).
