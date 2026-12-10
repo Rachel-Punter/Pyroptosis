@@ -55,8 +55,8 @@ These instructions use **local data files** and do not require a Hugging Face ac
 Clone the repository (or download it as a ZIP and extract it), then open a terminal in the project directory:
 
 ```powershell
-git clone https://github.com/Y-Elshamy18/eeg-motor-imagery-classification.git
-cd eeg-motor-imagery-classification
+git clone --branch youssef https://github.com/Rachel-Punter/Pyroptosis.git
+cd Pyroptosis
 ```
 
 The project includes four notebooks, intended to be read from top to bottom:
