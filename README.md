@@ -1,2 +1,2 @@
 # Pyroptosis
-By Youssef Elshamy, Machi Merkle, Rachel Punter
+By Youssef Elshamy, Machiavelli Merkle-Ward, Rachel Punter
